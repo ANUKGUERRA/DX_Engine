@@ -8,7 +8,7 @@ public:
 private:
 	ComPtr<IDXGIFactory6>	dxgiFactory;
 	ComPtr<ID3D12Device5>	device;
-	ComPtr<IDXGISwapChain3>	commandQueue;
+	ComPtr<ID3D12CommandQueue>	commandQueue;
 
 
 
