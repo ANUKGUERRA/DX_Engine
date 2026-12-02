@@ -1,16 +1,16 @@
 #include "Globals.h"
 #include "D3D12Module.h"
 
+#define EARLY_EXIT_ON_FAILURE(ok) { if(!ok) { return false; } }
+
 bool D3D12Module::init()
 {
 #ifdef _DEBUG
 	enableDebugLayer();
 #endif
 
-	if (!createFacory())
-	{
-		return false;
-	}
+	EARLY_EXIT_ON_FAILURE(createFacory());
+	EARLY_EXIT_ON_FAILURE(createDevice());
 	return true;
 }
 
@@ -30,4 +30,12 @@ bool D3D12Module::createFacory()
 #endif
 
 	return SUCCEEDED(CreateDXGIFactory2(createFactoryFlags, IID_PPV_ARGS(&dxgiFactory)));
+}
+
+bool D3D12Module::createDevice()
+{
+	ComPtr<IDXGIAdapter4>	adapter;
+	dxgiFactory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter));
+
+	return SUCCEEDED(D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device)));
 }
