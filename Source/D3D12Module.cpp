@@ -31,6 +31,7 @@ bool D3D12Module::init()
 #endif
 	EARLY_EXIT_ON_FAILURE(createCommandQueue(D3D12_COMMAND_LIST_TYPE_DIRECT));
 	EARLY_EXIT_ON_FAILURE(createSwapChain());
+	EARLY_EXIT_ON_FAILURE(createDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
 
 	return true;
 }
@@ -116,3 +117,14 @@ bool D3D12Module::createSwapChain()
 	ok = SUCCEEDED(tempSwapChain.As(&swapChain));
 	return ok;
 }
+
+bool D3D12Module::createDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE type)
+{
+	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc = {};
+	descriptorHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+	descriptorHeapDesc.NumDescriptors = FRAMES_IN_FLIGHT;
+
+	return SUCCEEDED(device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap)));
+	
+}
+

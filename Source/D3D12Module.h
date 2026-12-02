@@ -18,6 +18,8 @@ private:
 	ComPtr<ID3D12Device5>	device;
 	ComPtr<ID3D12CommandQueue>	commandQueue;
 	ComPtr<IDXGISwapChain3>	swapChain;
+	ComPtr<ID3D12DescriptorHeap>	descriptorHeap;
+
 
 
 
@@ -28,6 +30,7 @@ private:
 	bool setupInfoQueue();
 	bool createCommandQueue(D3D12_COMMAND_LIST_TYPE type);
 	bool createSwapChain();
+	bool createDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE type);
 	
 };
 
