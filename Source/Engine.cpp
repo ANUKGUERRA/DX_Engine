@@ -15,6 +15,7 @@
 #include "Keyboard.h"
 #include "Mouse.h"
 
+#include "D3D12Module.h"
 #include "backends/imgui_impl_win32.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -75,6 +76,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     }
 
     delete app;
+
+#ifdef _DEBUG
+    ComPtr<IDXGIDebug> dxgiControler;
+    if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&dxgiControler))))
+    {
+        dxgiControler->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_ALL);
+    }
+#endif // _DEBUG
 
 
     return (int) msg.wParam;
