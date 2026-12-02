@@ -13,5 +13,6 @@ private:
 	void enableDebugLayer();
 	bool createFacory();
 	bool createDevice();
+	bool setupInfoQueue();
 };
 

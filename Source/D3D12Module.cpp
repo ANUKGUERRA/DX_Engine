@@ -11,6 +11,11 @@ bool D3D12Module::init()
 
 	EARLY_EXIT_ON_FAILURE(createFacory());
 	EARLY_EXIT_ON_FAILURE(createDevice());
+
+#ifdef _DEBUG
+	EARLY_EXIT_ON_FAILURE(setupInfoQueue());
+#endif
+
 	return true;
 }
 
@@ -38,4 +43,17 @@ bool D3D12Module::createDevice()
 	dxgiFactory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter));
 
 	return SUCCEEDED(D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device)));
+}
+
+bool D3D12Module::setupInfoQueue()
+{
+	ComPtr<ID3D12InfoQueue> infoQueue;
+	bool ok = SUCCEEDED(device.As(&infoQueue));
+	if (ok) 
+	{
+		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
+		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
+	}
+	return ok;
 }
