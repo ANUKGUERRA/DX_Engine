@@ -15,6 +15,7 @@ bool D3D12Module::init()
 #ifdef _DEBUG
 	EARLY_EXIT_ON_FAILURE(setupInfoQueue());
 #endif
+	EARLY_EXIT_ON_FAILURE(createCommandQueue(D3D12_COMMAND_LIST_TYPE_DIRECT));
 
 	return true;
 }
@@ -57,3 +58,14 @@ bool D3D12Module::setupInfoQueue()
 	}
 	return ok;
 }
+
+bool D3D12Module::createCommandQueue(D3D12_COMMAND_LIST_TYPE type)
+{
+	D3D12_COMMAND_QUEUE_DESC commandQueueDesc = {};
+	commandQueueDesc.Type = type;
+	commandQueueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
+	commandQueueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+	commandQueueDesc.NodeMask = 0;
+	return SUCCEEDED(device->CreateCommandQueue(&commandQueueDesc, IID_PPV_ARGS(&commandQueue)));
+}
+

@@ -8,11 +8,14 @@ public:
 private:
 	ComPtr<IDXGIFactory6>	dxgiFactory;
 	ComPtr<ID3D12Device5>	device;
+	ComPtr<IDXGISwapChain3>	commandQueue;
+
 
 
 	void enableDebugLayer();
 	bool createFacory();
 	bool createDevice();
 	bool setupInfoQueue();
+	bool createCommandQueue(D3D12_COMMAND_LIST_TYPE type);
 };
 
