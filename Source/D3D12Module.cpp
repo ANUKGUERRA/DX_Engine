@@ -3,8 +3,22 @@
 
 #define EARLY_EXIT_ON_FAILURE(ok) { if(!ok) { return false; } }
 
+D3D12Module::D3D12Module(HWND _hWnd) : hWnd(_hWnd)
+{
+}
+
+D3D12Module::~D3D12Module()
+{
+}
+
 bool D3D12Module::init()
 {
+	RECT rect;
+	GetClientRect(hWnd, &rect);
+	width = rect.right - rect.left;
+	height = rect.bottom - rect.top;
+
+
 #ifdef _DEBUG
 	enableDebugLayer();
 #endif
@@ -19,6 +33,15 @@ bool D3D12Module::init()
 
 	return true;
 }
+
+void D3D12Module::resize()
+{
+	RECT rect;
+	GetClientRect(hWnd, &rect);
+	width = rect.right - rect.left;
+	height = rect.bottom - rect.top;
+}
+
 
 void D3D12Module::enableDebugLayer()
 {

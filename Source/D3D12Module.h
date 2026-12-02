@@ -1,14 +1,24 @@
 #pragma once
 #include "Module.h"
 #include <dxgi1_6.h>
+
 class D3D12Module : public Module
 {
 public:
+	D3D12Module(HWND hWnd);
+	~D3D12Module();
+
 	bool init() override;
+	void resize();
 private:
+	HWND hWnd;
+	uint32_t width{ 0 };
+	uint32_t height{ 0 };
 	ComPtr<IDXGIFactory6>	dxgiFactory;
 	ComPtr<ID3D12Device5>	device;
 	ComPtr<ID3D12CommandQueue>	commandQueue;
+	ComPtr<IDXGISwapChain3>	swapChain;
+
 
 
 
@@ -17,5 +27,6 @@ private:
 	bool createDevice();
 	bool setupInfoQueue();
 	bool createCommandQueue(D3D12_COMMAND_LIST_TYPE type);
+	
 };
 
