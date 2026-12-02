@@ -27,6 +27,7 @@ private:
 	bool createDevice();
 	bool setupInfoQueue();
 	bool createCommandQueue(D3D12_COMMAND_LIST_TYPE type);
+	bool createSwapChain();
 	
 };
 
