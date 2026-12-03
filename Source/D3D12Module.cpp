@@ -63,6 +63,13 @@ void D3D12Module::resize()
 	height = rect.bottom - rect.top;
 }
 
+void D3D12Module::Flush()
+{
+	commandQueue->Signal(fence.Get(), ++frameCounter);
+	fence->SetEventOnCompletion(frameCounter, event);
+	WaitForSingleObject(event, INFINITE);
+}
+
 void D3D12Module::enableDebugLayer()
 {
 	ComPtr<ID3D12Debug> debugInterface;

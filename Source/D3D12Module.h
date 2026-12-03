@@ -12,6 +12,7 @@ public:
 	void preRender() override;
 	void postRender() override;
 	void resize();
+	void Flush();
 private:
 	uint8_t	backBufferIndex;
 	uint32_t frameValues[FRAMES_IN_FLIGHT] = { 0 };
@@ -29,15 +30,6 @@ private:
 	ComPtr<ID3D12GraphicsCommandList> commandList;
 	ComPtr<ID3D12Fence>	fence;
 	HANDLE event;
-
-
-
-
-
-
-
-
-
 
 	void enableDebugLayer();
 	bool createFacory();
