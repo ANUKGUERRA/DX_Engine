@@ -13,6 +13,8 @@ public:
 	void postRender() override;
 	void resize();
 	void Flush();
+
+	inline ID3D12Device5* getDevice() { return device.Get(); }
 private:
 	uint8_t	backBufferIndex;
 	uint32_t frameValues[FRAMES_IN_FLIGHT] = { 0 };
