@@ -125,22 +125,16 @@ bool D3D12Module::createRenderTargets()
 	descriptorHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
 	descriptorHeapDesc.NumDescriptors = FRAMES_IN_FLIGHT;
 
-	bool ok = SUCCEEDED(device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap)));
+	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap))));
 
-	if (ok) 
+	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(descriptorHeap->GetCPUDescriptorHandleForHeapStart());
+	for (int i = 0; i < FRAMES_IN_FLIGHT; ++i)
 	{
-		CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(descriptorHeap->GetCPUDescriptorHandleForHeapStart());
-		for (int i = 0; i < FRAMES_IN_FLIGHT; ++i)
-		{
-			ok = SUCCEEDED(swapChain->GetBuffer(i, IID_PPV_ARGS(&buffers[i])));
-			if (ok) 
-			{
-				device->CreateRenderTargetView(buffers[i].Get(), nullptr, rtvHandle);
-				rtvHandle.Offset(device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
-			}
-		}
+		EARLY_EXIT_ON_FAILURE(SUCCEEDED(swapChain->GetBuffer(i, IID_PPV_ARGS(&buffers[i]))));
+		device->CreateRenderTargetView(buffers[i].Get(), nullptr, rtvHandle);
+		rtvHandle.Offset(device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
 	}
-	return ok;
+	return true;
 }
 
 bool D3D12Module::CreateCommandAllocator()
@@ -151,7 +145,7 @@ bool D3D12Module::CreateCommandAllocator()
 	}
 
 	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocators[0].Get(), nullptr, IID_PPV_ARGS(&commandList))));
-	EARLY_EXIT_ON_FAILURE(commandList->Close());
+	EARLY_EXIT_ON_FAILURE(SUCCEEDED(commandList->Close()));
 	
 	return true;
 }
