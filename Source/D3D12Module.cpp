@@ -38,6 +38,23 @@ bool D3D12Module::init()
 	return true;
 }
 
+void D3D12Module::preRender()
+{
+	backBufferIndex = swapChain->GetCurrentBackBufferIndex();
+	if (frameValues[backBufferIndex] != 0)
+	{
+		fence->SetEventOnCompletion(frameValues[backBufferIndex], event);
+		WaitForSingleObject(event, INFINITE);
+	}
+	commandAllocators[backBufferIndex]->Reset();
+}
+
+void D3D12Module::postRender()
+{
+	frameValues[backBufferIndex] = ++frameCounter;
+	commandQueue->Signal(fence.Get(), frameValues[backBufferIndex]);
+}
+
 void D3D12Module::resize()
 {
 	RECT rect;

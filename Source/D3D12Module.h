@@ -9,9 +9,13 @@ public:
 	~D3D12Module();
 
 	bool init() override;
-
+	void preRender() override;
+	void postRender() override;
 	void resize();
 private:
+	uint8_t	backBufferIndex;
+	uint32_t frameValues[FRAMES_IN_FLIGHT] = { 0 };
+	uint32_t frameCounter{ 0 };
 	HWND hWnd;
 	uint32_t width{ 0 };
 	uint32_t height{ 0 };
