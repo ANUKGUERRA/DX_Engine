@@ -32,6 +32,7 @@ bool D3D12Module::init()
 	EARLY_EXIT_ON_FAILURE(createCommandQueue(D3D12_COMMAND_LIST_TYPE_DIRECT));
 	EARLY_EXIT_ON_FAILURE(createSwapChain());
 	EARLY_EXIT_ON_FAILURE(createRenderTargets());
+	EARLY_EXIT_ON_FAILURE(CreateCommandAllocator());
 
 	return true;
 }
@@ -140,4 +141,17 @@ bool D3D12Module::createRenderTargets()
 		}
 	}
 	return ok;
+}
+
+bool D3D12Module::CreateCommandAllocator()
+{
+	for (int i = 0; i < FRAMES_IN_FLIGHT; ++i)
+	{
+		EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocators[i]))));
+	}
+
+	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocators[0].Get(), nullptr, IID_PPV_ARGS(&commandList))));
+	EARLY_EXIT_ON_FAILURE(commandList->Close());
+	
+	return true;
 }

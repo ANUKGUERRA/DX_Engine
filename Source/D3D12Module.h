@@ -20,6 +20,10 @@ private:
 	ComPtr<IDXGISwapChain3>	swapChain;
 	ComPtr<ID3D12DescriptorHeap>	descriptorHeap;
 	ComPtr<ID3D12Resource> buffers[FRAMES_IN_FLIGHT];
+	ComPtr<ID3D12CommandAllocator> commandAllocators[FRAMES_IN_FLIGHT];
+	ComPtr<ID3D12GraphicsCommandList> commandList;
+
+
 
 
 
@@ -33,6 +37,7 @@ private:
 	bool createCommandQueue(D3D12_COMMAND_LIST_TYPE type);
 	bool createSwapChain();
 	bool createRenderTargets();
+	bool CreateCommandAllocator();
 	
 };
 
