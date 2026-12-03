@@ -9,6 +9,7 @@ public:
 	~D3D12Module();
 
 	bool init() override;
+
 	void resize();
 private:
 	HWND hWnd;
@@ -22,6 +23,10 @@ private:
 	ComPtr<ID3D12Resource> buffers[FRAMES_IN_FLIGHT];
 	ComPtr<ID3D12CommandAllocator> commandAllocators[FRAMES_IN_FLIGHT];
 	ComPtr<ID3D12GraphicsCommandList> commandList;
+	ComPtr<ID3D12Fence>	fence;
+	HANDLE event;
+
+
 
 
 
@@ -38,6 +43,7 @@ private:
 	bool createSwapChain();
 	bool createRenderTargets();
 	bool CreateCommandAllocator();
+	bool CreateFence();
 	
 };
 

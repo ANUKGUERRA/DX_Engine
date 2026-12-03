@@ -33,6 +33,7 @@ bool D3D12Module::init()
 	EARLY_EXIT_ON_FAILURE(createSwapChain());
 	EARLY_EXIT_ON_FAILURE(createRenderTargets());
 	EARLY_EXIT_ON_FAILURE(CreateCommandAllocator());
+	EARLY_EXIT_ON_FAILURE(CreateFence());
 
 	return true;
 }
@@ -44,7 +45,6 @@ void D3D12Module::resize()
 	width = rect.right - rect.left;
 	height = rect.bottom - rect.top;
 }
-
 
 void D3D12Module::enableDebugLayer()
 {
@@ -149,3 +149,12 @@ bool D3D12Module::CreateCommandAllocator()
 	
 	return true;
 }
+
+bool D3D12Module::CreateFence()
+{
+	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence))));
+	event = CreateEvent(NULL, false, false, NULL);
+	return true;
+}
+
+
