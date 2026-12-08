@@ -20,7 +20,8 @@ public:
 	inline ID3D12GraphicsCommandList* getCommandList() { return commandList.Get(); }
 	inline ID3D12CommandAllocator* getCommandAllocator() { return commandAllocators[backBufferIndex].Get(); }
 	inline ID3D12Resource* getBackBuffer() { return buffers[backBufferIndex].Get(); }
-	inline CD3DX12_CPU_DESCRIPTOR_HANDLE getBackBufferRTVHandle() { return CD3DX12_CPU_DESCRIPTOR_HANDLE(descriptorHeap->GetCPUDescriptorHandleForHeapStart(), backBufferIndex, device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV)); }
+	inline D3D12_CPU_DESCRIPTOR_HANDLE getBackBufferRTVHandle() { return CD3DX12_CPU_DESCRIPTOR_HANDLE(descriptorHeap->GetCPUDescriptorHandleForHeapStart(), backBufferIndex, device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV)); }
+	inline D3D12_CPU_DESCRIPTOR_HANDLE getDSVHandle() { return dsDescriptorHeap->GetCPUDescriptorHandleForHeapStart(); }
 	inline uint32_t GetWidth() { return width; }
 	inline uint32_t GetHeight() { return height	; }
 
@@ -35,12 +36,14 @@ private:
 	ComPtr<ID3D12Device5>	device;
 	ComPtr<ID3D12CommandQueue>	commandQueue;
 	ComPtr<IDXGISwapChain3>	swapChain;
-	ComPtr<ID3D12DescriptorHeap>	descriptorHeap;
+	ComPtr<ID3D12DescriptorHeap> descriptorHeap;
 	ComPtr<ID3D12Resource> buffers[FRAMES_IN_FLIGHT];
 	ComPtr<ID3D12CommandAllocator> commandAllocators[FRAMES_IN_FLIGHT];
 	ComPtr<ID3D12GraphicsCommandList> commandList;
 	ComPtr<ID3D12Fence>	fence;
 	HANDLE event;
+	ComPtr<ID3D12Resource> depthStencilBuffer;
+	ComPtr<ID3D12DescriptorHeap> dsDescriptorHeap;
 
 	void enableDebugLayer();
 	bool createFacory();
@@ -49,8 +52,9 @@ private:
 	bool createCommandQueue(D3D12_COMMAND_LIST_TYPE type);
 	bool createSwapChain();
 	bool createRenderTargets();
-	bool CreateCommandAllocator();
-	bool CreateFence();
+	bool createCommandAllocator();
+	bool createFence();
+	bool createDepthStencilBuffer();
 	
 };
 

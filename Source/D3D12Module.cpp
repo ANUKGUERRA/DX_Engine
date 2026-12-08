@@ -30,8 +30,8 @@ bool D3D12Module::init()
 	EARLY_EXIT_ON_FAILURE(createCommandQueue(D3D12_COMMAND_LIST_TYPE_DIRECT));
 	EARLY_EXIT_ON_FAILURE(createSwapChain());
 	EARLY_EXIT_ON_FAILURE(createRenderTargets());
-	EARLY_EXIT_ON_FAILURE(CreateCommandAllocator());
-	EARLY_EXIT_ON_FAILURE(CreateFence());
+	EARLY_EXIT_ON_FAILURE(createCommandAllocator());
+	EARLY_EXIT_ON_FAILURE(createFence());
 
 	return true;
 }
@@ -79,6 +79,7 @@ void D3D12Module::resize()
 	swapChain->ResizeBuffers(FRAMES_IN_FLIGHT, width, height,DXGI_FORMAT_R8G8B8A8_UNORM, 0);
 
 	createRenderTargets();
+	createDepthStencilBuffer();
 }
 
 void D3D12Module::Flush()
@@ -179,7 +180,28 @@ bool D3D12Module::createRenderTargets()
 	return true;
 }
 
-bool D3D12Module::CreateCommandAllocator()
+bool D3D12Module::createDepthStencilBuffer()
+{
+	CD3DX12_HEAP_PROPERTIES heapProps = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT);
+	CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(DXGI_FORMAT_D32_FLOAT, width, height, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL);
+	D3D12_CLEAR_VALUE clearValue = {};
+	clearValue.Format = DXGI_FORMAT_D32_FLOAT;
+	clearValue.DepthStencil.Depth = 1.0f;
+	clearValue.DepthStencil.Stencil = 0;
+	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &clearValue, IID_PPV_ARGS(&depthStencilBuffer))));
+
+	D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};
+	dsvHeapDesc.NumDescriptors = 1;
+	dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+	dsvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(&dsDescriptorHeap))));
+
+	device->CreateDepthStencilView(depthStencilBuffer.Get(), nullptr, dsDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
+
+	return true;
+}
+
+bool D3D12Module::createCommandAllocator()
 {
 	for (int i = 0; i < FRAMES_IN_FLIGHT; ++i)
 	{
@@ -192,7 +214,7 @@ bool D3D12Module::CreateCommandAllocator()
 	return true;
 }
 
-bool D3D12Module::CreateFence()
+bool D3D12Module::createFence()
 {
 	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence))));
 	event = CreateEvent(NULL, false, false, NULL);
