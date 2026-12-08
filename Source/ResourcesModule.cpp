@@ -10,7 +10,7 @@ bool ResourcesModule::init()
 
 	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator))));
 	EARLY_EXIT_ON_FAILURE(SUCCEEDED(device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&commandList))));
-	EARLY_EXIT_ON_FAILURE(SUCCEEDED(commandList->Close()));
+	EARLY_EXIT_ON_FAILURE(SUCCEEDED(commandList->Reset(commandAllocator.Get(), nullptr)));
 
 	return true;
 }
