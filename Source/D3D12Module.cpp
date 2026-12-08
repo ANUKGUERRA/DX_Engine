@@ -1,8 +1,6 @@
 #include "Globals.h"
 #include "D3D12Module.h"
 
-#define EARLY_EXIT_ON_FAILURE(ok) { if(!ok) { return false; } }
-
 D3D12Module::D3D12Module(HWND _hWnd) : hWnd(_hWnd)
 {
 }

@@ -53,5 +53,7 @@ inline size_t alignUp(size_t value, size_t alignment)
 #define SET_MARKER(commandList, text) 
 #endif  
 
+#define EARLY_EXIT_ON_FAILURE(ok) { if(!ok) { return false; } }
+
 #include <imgui.h>
 #include <imgui_internal.h>
