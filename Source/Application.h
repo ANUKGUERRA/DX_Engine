@@ -9,6 +9,7 @@
 class Module;
 class D3D12Module;
 class ResourcesModule;
+class ModuleShaderDescriptors;
 class Application
 {
 public:
@@ -24,6 +25,7 @@ public:
     
     inline D3D12Module* getD3D12() { return d3d12Module; }
     inline ResourcesModule* getResources() { return resourcesModule; }
+    inline ModuleShaderDescriptors* getShaderDescriptors() { return shaderDescriptorsModule; }
     float                       getFPS() const { return 1000.0f * float(MAX_FPS_TICKS) / tickSum; }
     float                       getAvgElapsedMs() const { return tickSum / float(MAX_FPS_TICKS); }
     uint64_t                    getElapsedMilis() const { return elapsedMilis; }
@@ -38,6 +40,7 @@ private:
     std::vector<Module*> modules;
     D3D12Module* d3d12Module = nullptr;
     ResourcesModule* resourcesModule = nullptr;
+    ModuleShaderDescriptors* shaderDescriptorsModule = nullptr;
 
     uint64_t  lastMilis = 0;
     TickList  tickList;
