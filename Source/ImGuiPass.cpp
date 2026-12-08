@@ -1,3 +1,4 @@
+
 #include "Globals.h"
 #include "ImGuiPass.h"
 
@@ -6,11 +7,173 @@
 #include "imgui.h"
 #include "backends/imgui_impl_win32.h"
 #include "backends/imgui_impl_dx12.h"
+#include "TimeModule.h"
 
 
-ImGuiPass::ImGuiPass(ID3D12Device2* device, HWND hWnd, D3D12_CPU_DESCRIPTOR_HANDLE cpuTextHandle, D3D12_GPU_DESCRIPTOR_HANDLE gpuTextHandle)
+struct ToolBarData
 {
+    bool showAboutWindow = false;
+    bool showDemoWindow = false;
+    bool showFPSGraph = false;
+};
 
+static ToolBarData toolBarData;
+
+static void AboutWindow()
+{
+    ImGui::Begin("About");
+
+    ImGui::Text("Name: Learning DX12");
+    ImGui::Text("Description: Engine made to learn DX12");
+
+    if (ImGui::TreeNode("Libraries (with versions) used"))
+    {
+        // ImGui
+        ImGui::Bullet();
+        ImGui::TextLinkOpenURL(
+            "Dear ImGui",
+            "https://github.com/ocornut/imgui");
+
+        ImGui::SameLine();
+        ImGui::TextDisabled("v%s", IMGUI_VERSION);
+
+        // Premake
+        ImGui::Bullet();
+        ImGui::TextLinkOpenURL(
+            "Premake",
+            "https://premake.github.io/");
+
+        ImGui::SameLine();
+        ImGui::TextDisabled("v5.0.0");
+
+        // DXC
+        ImGui::Bullet();
+        ImGui::TextLinkOpenURL(
+            "DirectX Shader Compiler (DXC)",
+            "https://github.com/microsoft/DirectXShaderCompiler");
+
+        ImGui::SameLine();
+        ImGui::TextDisabled("TODO: Find the version");
+
+        ImGui::TreePop();
+    }
+
+    ImGui::Text("Author: Anuk");
+
+    ImGui::End();
+}
+
+
+static constexpr int MAX_FRAME_SAMPLES = 200;
+static std::vector<float> frameTimeHistory;
+static void FPSGraph()
+{
+    ImGui::Begin("FPS Graph", &toolBarData.showFPSGraph);
+
+    TimeModule* timeModule = app->getTime();
+
+    if (timeModule == nullptr)
+    {
+        ImGui::Text("TimeModule not available");
+        ImGui::End();
+        return;
+    }
+
+    float deltaTime = timeModule->DeltaTime();
+    float fps = deltaTime > 0.0f ? 1.0f / deltaTime : 0.0f;
+
+    float frameTimeMs = deltaTime * 1000.0f;
+
+    frameTimeHistory.push_back(frameTimeMs);
+
+    if (frameTimeHistory.size() > MAX_FRAME_SAMPLES)
+    {
+        frameTimeHistory.erase(frameTimeHistory.begin());
+    }
+
+    ImGui::Text("FPS: %.1f", fps);
+    ImGui::Text("Frame Time: %.3f ms", frameTimeMs);
+    ImGui::Separator();
+
+    if (!frameTimeHistory.empty())
+    {
+        float maxFrameTime = *std::max_element(
+            frameTimeHistory.begin(),
+            frameTimeHistory.end());
+
+        maxFrameTime = std::max(maxFrameTime, 16.67f);
+
+        char overlay[64];
+        snprintf(overlay, sizeof(overlay),
+            "%.2f ms", frameTimeMs);
+
+        ImGui::PlotLines(
+            "Frame Time (ms)",
+            frameTimeHistory.data(),
+            static_cast<int>(frameTimeHistory.size()),
+            0,
+            overlay,
+            0.0f,
+            maxFrameTime * 1.2f,
+            ImVec2(0, 150)
+        );
+    }
+
+    ImGui::End();
+}
+
+static void ToolbarUI()
+{
+    // Render windows based on visibility
+    if (toolBarData.showAboutWindow)
+        AboutWindow();
+
+    if (toolBarData.showFPSGraph)
+        FPSGraph();
+
+    if (toolBarData.showDemoWindow)
+        ImGui::ShowDemoWindow(&toolBarData.showDemoWindow);
+
+    // Main menu bar
+    if (ImGui::BeginMainMenuBar())
+    {
+        if (ImGui::BeginMenu("View"))
+        {
+            if (ImGui::BeginMenu("Profiling"))
+            {
+                ImGui::MenuItem(
+                    "FPS Graph",
+                    nullptr,
+                    &toolBarData.showFPSGraph);
+
+                ImGui::EndMenu();
+            }
+
+            ImGui::MenuItem(
+                "About",
+                nullptr,
+                &toolBarData.showAboutWindow);
+
+            ImGui::Separator();
+
+            ImGui::MenuItem(
+                "DemoWindow",
+                nullptr,
+                &toolBarData.showDemoWindow);
+
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMainMenuBar();
+    }
+}
+
+ImGuiPass::ImGuiPass(
+    ID3D12Device2* device,
+    HWND hWnd,
+    D3D12_CPU_DESCRIPTOR_HANDLE cpuTextHandle,
+    D3D12_GPU_DESCRIPTOR_HANDLE gpuTextHandle)
+{
     // It's not optimal but makes ImGuiPass independent from ModuleDescriptor slides
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 1;
@@ -19,7 +182,10 @@ ImGuiPass::ImGuiPass(ID3D12Device2* device, HWND hWnd, D3D12_CPU_DESCRIPTOR_HAND
 
     if (!cpuTextHandle.ptr || !gpuTextHandle.ptr)
     {
-        device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&heap));
+        device->CreateDescriptorHeap(
+            &heapDesc,
+            IID_PPV_ARGS(&heap));
+
         heap->SetName(L"ImGui Descriptor Heap");
 
         cpuTextHandle = heap->GetCPUDescriptorHandleForHeapStart();
@@ -29,45 +195,43 @@ ImGuiPass::ImGuiPass(ID3D12Device2* device, HWND hWnd, D3D12_CPU_DESCRIPTOR_HAND
     // Setup Dear ImGui context
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO(); (void)io;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls    
+
+    ImGuiIO& io = ImGui::GetIO();
+
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
     // Setup Dear ImGui style
     ImGui::StyleColorsDark();
-    //ImGui::StyleColorsLight();
 
     // Setup Platform/Renderer backends
     ImGui_ImplWin32_Init(hWnd);
-    ImGui_ImplDX12_Init(device, FRAMES_IN_FLIGHT, DXGI_FORMAT_R8G8B8A8_UNORM, nullptr, cpuTextHandle, gpuTextHandle);
+
+    ImGui_ImplDX12_Init(
+        device,
+        FRAMES_IN_FLIGHT,
+        DXGI_FORMAT_R8G8B8A8_UNORM,
+        nullptr,
+        cpuTextHandle,
+        gpuTextHandle);
 
     // Load Fonts
-    // - If no fonts are loaded, dear imgui will use the default font. You can also load multiple fonts and use ImGui::PushFont()/PopFont() to select them.
-    // - AddFontFromFileTTF() will return the ImFont* so you can store it if you need to select the font among multiple.
-    // - If the file cannot be loaded, the function will return a nullptr. Please handle those errors in your application (e.g. use an assertion, or display an error and quit).
-    // - The fonts will be rasterized at a given size (w/ oversampling) and stored into a texture when calling ImFontAtlas::Build()/GetTexDataAsXXXX(), which ImGui_ImplXXXX_NewFrame below will call.
-    // - Use '#define IMGUI_ENABLE_FREETYPE' in your imconfig file to use Freetype for higher quality font rendering.
-    // - Read 'docs/FONTS.md' for more instructions and details.
-    // - Remember that in C/C++ if you want to include a backslash \ in a string literal you need to write a double backslash \\ !
-
     FILE* fp = fopen("c:\\Windows\\Fonts\\segoeui.ttf", "r");
-    if (fp) 
+
+    if (fp)
     {
         fclose(fp);
-        io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\segoeui.ttf", 18.0f);
+        io.Fonts->AddFontFromFileTTF(
+            "c:\\Windows\\Fonts\\segoeui.ttf",
+            18.0f);
     }
     else
     {
         io.Fonts->AddFontDefault();
     }
-        
+
     io.Fonts->Build();
-    //io.Fonts->AddFontFromFileTTF("../../misc/fonts/DroidSans.ttf", 16.0f);
-    //io.Fonts->AddFontFromFileTTF("../../misc/fonts/Roboto-Medium.ttf", 16.0f);
-    //io.Fonts->AddFontFromFileTTF("../../misc/fonts/Cousine-Regular.ttf", 15.0f);
-    //ImFont* font = io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\ArialUni.ttf", 18.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
-    //IM_ASSERT(font != nullptr);
 }
 
 ImGuiPass::~ImGuiPass()
@@ -79,14 +243,14 @@ ImGuiPass::~ImGuiPass()
 
 void ImGuiPass::startFrame()
 {
-    // imgui new frame
+    // Start ImGui frame
     ImGui_ImplDX12_NewFrame();
     ImGui_ImplWin32_NewFrame();
 
     ImGui::NewFrame();
 
-    // imgui commands
-    //ImGui::ShowDemoWindow();
+    // Draw application UI
+    ToolbarUI();
 }
 
 void ImGuiPass::record(ID3D12GraphicsCommandList* commandList)
@@ -96,14 +260,15 @@ void ImGuiPass::record(ID3D12GraphicsCommandList* commandList)
     ImGui::Render();
 
     // It's not optimal but makes ImGuiPass independent from ModuleDescriptor slides
-
     if (heap)
     {
         ID3D12DescriptorHeap* descriptorHeaps[] = { heap.Get() };
         commandList->SetDescriptorHeaps(1, descriptorHeaps);
     }
 
-    ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
+    ImGui_ImplDX12_RenderDrawData(
+        ImGui::GetDrawData(),
+        commandList);
 
     END_EVENT(commandList);
 }
