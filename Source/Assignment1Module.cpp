@@ -31,6 +31,16 @@ bool Assignment1Module::init()
 void Assignment1Module::render()
 {
 	D3D12Module* d3d12 = app->getD3D12();
+
+	static float cameraPos[3] = { 0.0f, 10.0f, 10.0f };
+	Matrix model = Matrix::Identity;
+	Matrix view = Matrix::CreateLookAt(Vector3(cameraPos[0], cameraPos[1], cameraPos[2]), Vector3::Zero, Vector3::Up);
+	float aspect = float(d3d12->GetWidth()) / float(d3d12->GetHeight());
+	float fov = 3.14 / 4; // PI/4
+	Matrix proj = Matrix::CreatePerspectiveFieldOfView(fov, aspect, 0.1f, 1000.0f);
+	Matrix mvp = (model * view * proj).Transpose();
+
+
 	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
 
 	commandList->Reset(d3d12->getCommandAllocator(), pso.Get());
@@ -39,6 +49,8 @@ void Assignment1Module::render()
 
 	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle = d3d12->getBackBufferRTVHandle();
 	commandList->SetGraphicsRootSignature(rootSignature.Get());
+	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
+
 	commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
 	float clearColor[] = { 1.0f, 0.0f, 0.0f, 1.0f };
 	commandList->ClearRenderTargetView(rtvHandle, clearColor, NULL, nullptr);
@@ -68,8 +80,8 @@ bool Assignment1Module::CreateRootSignature()
 
 	CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
 	CD3DX12_ROOT_PARAMETER rootParameters;
-	//rootParameters.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
-	rootSignatureDesc.Init(0, &rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+	rootParameters.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+	rootSignatureDesc.Init(1, &rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 	ComPtr<ID3DBlob> rootSignatureBlob;
 	D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &rootSignatureBlob, nullptr);
 
