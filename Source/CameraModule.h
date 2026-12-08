@@ -10,6 +10,7 @@ public:
 
     bool init() override;
     bool cleanUp() override;
+    void update() override;
 
     void SetFOV(float horizontalFov);
 
@@ -51,4 +52,7 @@ private:
     float aspectRatio = 16.0f / 9.0f;
     float nearPlane = 0.1f;
     float farPlane = 1000.0f;
+
+    int dragPosX = 0;
+    int dragPosY = 0;
 };

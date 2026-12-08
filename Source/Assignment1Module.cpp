@@ -23,6 +23,7 @@ bool Assignment1Module::init()
 		{ -1.0f,  1.0f, 0.0f, -0.2f, -0.2f },
 		{  1.0f,  1.0f, 0.0f, 1.2f, -0.2f }
 	};
+
 	ResourcesModule* resources = app->getResources();
 	vertexBuffer = resources->CreateDefaultBuffer(vertices, sizeof(vertices));
 	vb_view.BufferLocation = vertexBuffer->GetGPUVirtualAddress();

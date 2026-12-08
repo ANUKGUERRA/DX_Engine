@@ -14,13 +14,15 @@ Application::Application(int argc, wchar_t** argv, void* hWnd) : hWnd((HWND)hWnd
     modules.push_back(new ModuleInput((HWND)hWnd));
     modules.push_back(timeModule = new TimeModule());
 	modules.push_back(cameraModule = new CameraModule());
-    modules.push_back(resourcesModule = new ResourcesModule());
-    modules.push_back(shaderDescriptorsModule = new ModuleShaderDescriptors());
+    modules.push_back(resourcesModule = new ResourcesModule());                            
+    modules.push_back(shaderDescriptorsModule = new ModuleShaderDescriptors());            
 	modules.push_back(new Assignment1Module());
-}
 
-Application::~Application()
-{
+    
+}                                                                                          
+                                                                                           
+Application::~Application()                                                                
+{                                                                                          
     cleanUp();
 
 	for(auto it = modules.rbegin(); it != modules.rend(); ++it)

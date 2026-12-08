@@ -1,6 +1,10 @@
 #include "Globals.h" 
 #include "CameraModule.h"
 #include <cmath>
+#include "Keyboard.h"
+#include "Mouse.h"
+#include "Application.h"
+#include "TimeModule.h"
 
 using namespace DirectX;
 using namespace DirectX::SimpleMath;
@@ -15,6 +19,70 @@ bool CameraModule::init()
 bool CameraModule::cleanUp()
 {
     return true;
+}
+
+void CameraModule::update()
+{
+    Mouse& mouse = Mouse::Get();
+    const Mouse::State& mouseState = mouse.GetState();
+
+    Keyboard& keyboard = Keyboard::Get();
+    const Keyboard::State& keyState = keyboard.GetState();
+
+    const float deltaTime = app->getTime()->DeltaTime() * 0.001f;
+
+    constexpr float MOVE_SPEED = 5000.f;
+    constexpr float ROTATION_SPEED = 0.003f;
+
+    Vector3 movement = Vector3::Zero;
+
+    if (mouseState.rightButton)
+    {
+        const float deltaX = float(dragPosX - mouseState.x);
+        const float deltaY = float(dragPosY - mouseState.y);
+
+        const float yaw = deltaX * ROTATION_SPEED;
+        const float pitch = deltaY * ROTATION_SPEED;
+
+        Quaternion yawRotation =
+            Quaternion::CreateFromAxisAngle(
+                Vector3::UnitY,
+                yaw
+            );
+
+        Quaternion pitchRotation =
+            Quaternion::CreateFromAxisAngle(
+                Vector3::UnitX,
+                pitch
+            );
+
+        orientation = yawRotation * orientation * pitchRotation;
+
+        orientation.Normalize();
+    }
+
+    if (mouseState.rightButton)
+    {
+        if (keyState.W) movement.z -= 1.0f;
+        if (keyState.S) movement.z += 1.0f;
+
+        if (keyState.A) movement.x -= 1.0f;
+        if (keyState.D) movement.x += 1.0f;
+
+        if (keyState.Q) movement.y -= 1.0f;
+        if (keyState.E) movement.y += 1.0f;
+    }
+
+    if (movement.LengthSquared() > 0.0f)
+        movement.Normalize();
+
+    Vector3 worldMovement =
+        Vector3::Transform(movement, orientation);
+
+    position += worldMovement * MOVE_SPEED * deltaTime;
+
+    dragPosX = mouseState.x;
+    dragPosY = mouseState.y;
 }
 
 void CameraModule::RecalculateVerticalFOV()
