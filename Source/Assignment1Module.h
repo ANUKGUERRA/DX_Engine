@@ -9,7 +9,15 @@ public:
 	virtual void render() override;
 
 private:
-
+	enum class TextureSampler
+	{
+		WrapBilinear = 0,
+		ClampBilinear = 1,
+		WrapPoint = 2,
+		ClampPoint = 3	
+	};
+	TextureSampler currentSampler = TextureSampler::WrapBilinear;
+	void TextureMenu();
 	bool CreateRootSignature();
 	bool CreatePSO();
 	ComPtr<ID3D12Resource> texture;

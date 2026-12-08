@@ -16,12 +16,12 @@ bool Assignment1Module::init()
 	};
 	Vertex vertices[6] =
 	{
-		{ -1.0f, -1.0f, 0.0f, 0.0f, 1.0f },
-		{ -1.0f,  1.0f, 0.0f, 0.0f, 0.0f },
-		{  1.0f, -1.0f, 0.0f, 1.0f, 1.0f },
-		{  1.0f, -1.0f, 0.0f, 1.0f, 1.0f },
-		{ -1.0f,  1.0f, 0.0f, 0.0f, 0.0f },
-		{  1.0f,  1.0f, 0.0f, 1.0f, 0.0f }
+		{ -1.0f, -1.0f, 0.0f, -0.2f, 1.2f },
+		{ -1.0f,  1.0f, 0.0f, -0.2f, -0.2f },
+		{  1.0f, -1.0f, 0.0f, 1.2f, 1.2f },
+		{  1.0f, -1.0f, 0.0f, 1.2f, 1.2f },
+		{ -1.0f,  1.0f, 0.0f, -0.2f, -0.2f },
+		{  1.0f,  1.0f, 0.0f, 1.2f, -0.2f }
 	};
 	ResourcesModule* resources = app->getResources();
 	vertexBuffer = resources->CreateDefaultBuffer(vertices, sizeof(vertices));
@@ -46,6 +46,7 @@ bool Assignment1Module::init()
 void Assignment1Module::render()
 {
 	imguiPass->startFrame();
+	TextureMenu();
 	D3D12Module* d3d12 = app->getD3D12();
 	CameraModule* camera = app->getCamera();
 
@@ -70,6 +71,8 @@ void Assignment1Module::render()
 
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 	commandList->SetGraphicsRootDescriptorTable(1, descriptors->GetGPUHandle(textureSRVIndex));
+	UINT samplerIndex = static_cast<UINT>(currentSampler);
+	commandList->SetGraphicsRoot32BitConstants(2, 1, &samplerIndex, 0);
 
 	commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
 	float clearColor[] = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -83,9 +86,6 @@ void Assignment1Module::render()
 	commandList->RSSetScissorRects(1, &scissor);
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	commandList->DrawInstanced(6, 1, 0, 0);
-
-	dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
-	dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
 
 	debugDrawPass->record(commandList, d3d12->GetWidth(), d3d12->GetHeight(), view, proj);	
 	imguiPass->record(commandList);
@@ -103,23 +103,54 @@ bool Assignment1Module::CreateRootSignature()
 {
 	ID3D12Device5* device = app->getD3D12()->getDevice();
 
-	CD3DX12_STATIC_SAMPLER_DESC linearWrapSampler;
-	linearWrapSampler.Init(0,
+	CD3DX12_STATIC_SAMPLER_DESC samplers[4];
+
+	//Wrap + Bilinear
+	samplers[0].Init(
+		0,
 		D3D12_FILTER_MIN_MAG_MIP_LINEAR,
 		D3D12_TEXTURE_ADDRESS_MODE_WRAP,
 		D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP);
+		D3D12_TEXTURE_ADDRESS_MODE_WRAP
+	);
+
+	//Clamp + Bilinear
+	samplers[1].Init(
+		1,
+		D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+		D3D12_TEXTURE_ADDRESS_MODE_CLAMP
+	);
+
+	//Wrap + Point
+	samplers[2].Init(
+		2,
+		D3D12_FILTER_MIN_MAG_MIP_POINT,
+		D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+		D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+		D3D12_TEXTURE_ADDRESS_MODE_WRAP
+	);
+
+	//Clamp + Point
+	samplers[3].Init(
+		3,
+		D3D12_FILTER_MIN_MAG_MIP_POINT,
+		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+		D3D12_TEXTURE_ADDRESS_MODE_CLAMP
+	);
 
 	CD3DX12_DESCRIPTOR_RANGE srvRange;
 	srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
 
-	CD3DX12_ROOT_PARAMETER rootParameters[2];
+	CD3DX12_ROOT_PARAMETER rootParameters[3];
 	rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
 	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+	rootParameters[2].InitAsConstants(1, 1, 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
 	CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc;
-	rootSignatureDesc.Init(2, rootParameters, 1, &linearWrapSampler,
-		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+	rootSignatureDesc.Init(3, rootParameters, 4, samplers,D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
 	ComPtr<ID3DBlob> rootSignatureBlob, errorBlob;
 	if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1,
@@ -160,4 +191,27 @@ bool Assignment1Module::CreatePSO()
 	psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
 
 	return SUCCEEDED(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso)));
+}
+
+void Assignment1Module::TextureMenu()
+{
+	ImGui::Begin("Texture");
+
+	const char* options[] =
+	{
+		"Wrap with Bilinear filtering",
+		"Clamp with Bilinear filtering",
+		"Wrap with Point filtering",
+		"Clamp with Point filtering"
+	};
+
+	int selected = static_cast<int>(currentSampler);
+
+	if (ImGui::Combo("Filtering and Addressing", &selected,
+		options, IM_ARRAYSIZE(options)))
+	{
+		currentSampler = static_cast<TextureSampler>(selected);
+	}
+
+	ImGui::End();
 }

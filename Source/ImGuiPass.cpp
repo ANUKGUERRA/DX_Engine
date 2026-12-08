@@ -124,7 +124,6 @@ static void FPSGraph()
 
 static void ToolbarUI()
 {
-    // Render windows based on visibility
     if (toolBarData.showAboutWindow)
         AboutWindow();
 
@@ -134,7 +133,6 @@ static void ToolbarUI()
     if (toolBarData.showDemoWindow)
         ImGui::ShowDemoWindow(&toolBarData.showDemoWindow);
 
-    // Main menu bar
     if (ImGui::BeginMainMenuBar())
     {
         if (ImGui::BeginMenu("View"))
@@ -166,6 +164,35 @@ static void ToolbarUI()
 
         ImGui::EndMainMenuBar();
     }
+}
+
+static void GuizmosMenu()
+{
+    ImGui::Begin("Guizmos");
+
+    static bool showGrid = false;
+    static bool showAxisTriad = false;
+
+    ImGui::Checkbox("Show XZ Grid", &showGrid);
+    ImGui::Checkbox("Show Axis Triad", &showAxisTriad);
+
+    if (showGrid)
+    {
+        dd::xzSquareGrid(
+            -10.0f, 10.0f, 0.0f, 1.0f,
+            dd::colors::LightGray
+        );
+    }
+
+    if (showAxisTriad)
+    {
+        dd::axisTriad(
+            ddConvert(Matrix::Identity),
+            0.1f, 1.0f
+        );
+    }
+
+    ImGui::End();
 }
 
 ImGuiPass::ImGuiPass(
@@ -251,6 +278,8 @@ void ImGuiPass::startFrame()
 
     // Draw application UI
     ToolbarUI();
+	GuizmosMenu();
+
 }
 
 void ImGuiPass::record(ID3D12GraphicsCommandList* commandList)
