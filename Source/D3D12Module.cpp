@@ -49,6 +49,7 @@ void D3D12Module::preRender()
 
 void D3D12Module::postRender()
 {
+	swapChain->Present(0, 0);
 	frameValues[backBufferIndex] = ++frameCounter;
 	commandQueue->Signal(fence.Get(), frameValues[backBufferIndex]);
 }
