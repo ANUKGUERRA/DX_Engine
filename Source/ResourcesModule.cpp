@@ -50,11 +50,6 @@ ComPtr<ID3D12Resource> ResourcesModule::CreateDefaultBuffer(const void* data, co
 
 	ComPtr<ID3D12Resource> uploadBuffer = CreateUploadBuffer(data, dataSize);
 
-
-
-	commandAllocator->Reset();
-	commandList->Reset(commandAllocator.Get(),nullptr);
-
 	commandList->CopyResource(defaultBuffer.Get(), uploadBuffer.Get());
 	commandList->Close();
 
@@ -62,6 +57,9 @@ ComPtr<ID3D12Resource> ResourcesModule::CreateDefaultBuffer(const void* data, co
 	queue->ExecuteCommandLists(1, ppCommandLists);
 
 	d3d12->Flush();
+
+	commandAllocator->Reset();
+	commandList->Reset(commandAllocator.Get(), nullptr);
 
 	return defaultBuffer;
 }
