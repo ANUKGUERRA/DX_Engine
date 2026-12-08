@@ -8,7 +8,7 @@
 
 class Module;
 class D3D12Module;
-
+class ResourcesModule;
 class Application
 {
 public:
