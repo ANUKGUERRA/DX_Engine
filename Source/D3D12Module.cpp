@@ -58,8 +58,27 @@ void D3D12Module::resize()
 {
 	RECT rect;
 	GetClientRect(hWnd, &rect);
-	width = rect.right - rect.left;
-	height = rect.bottom - rect.top;
+
+	UINT newWidth = rect.right - rect.left;
+	UINT newHeight = rect.bottom - rect.top;
+
+	if (newWidth == 0 || newHeight == 0)
+		return;
+
+	if (newWidth == width && newHeight == height)
+		return;
+
+	Flush();
+
+	for (int i = 0; i < FRAMES_IN_FLIGHT; ++i)
+		buffers[i].Reset();
+
+	width = newWidth;
+	height = newHeight;
+
+	swapChain->ResizeBuffers(FRAMES_IN_FLIGHT, width, height,DXGI_FORMAT_R8G8B8A8_UNORM, 0);
+
+	createRenderTargets();
 }
 
 void D3D12Module::Flush()

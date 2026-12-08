@@ -21,6 +21,9 @@ public:
 	inline ID3D12CommandAllocator* getCommandAllocator() { return commandAllocators[backBufferIndex].Get(); }
 	inline ID3D12Resource* getBackBuffer() { return buffers[backBufferIndex].Get(); }
 	inline CD3DX12_CPU_DESCRIPTOR_HANDLE getBackBufferRTVHandle() { return CD3DX12_CPU_DESCRIPTOR_HANDLE(descriptorHeap->GetCPUDescriptorHandleForHeapStart(), backBufferIndex, device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV)); }
+	inline uint32_t GetWidth() { return width; }
+	inline uint32_t GetHeight() { return height	; }
+
 private:
 	uint8_t	backBufferIndex;
 	uint32_t frameValues[FRAMES_IN_FLIGHT] = { 0 };
